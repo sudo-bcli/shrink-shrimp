@@ -1,37 +1,74 @@
 {
-
   "name": "shrink-shrimp",
-  "version": "0.1.0",
+  "productName": "Shrink Shrimp",
+  "version": "0.2.0",
+  "private": true,
   "author": {
     "name": "bcli",
     "email": "bclicn@gmail.com"
   },
-  "description": "Batch shrink scanned PDFs, Electron GUI wrapper for GhostScript",
+  "description": "Batch compression for scanned PDFs with Ghostscript",
   "license": "MIT",
-  "os": [
-    "win32",
-    "linux",
-    "macos"
-  ],
-  "repository": "https://github.com/bclicn/shrink-shrimp.git",
+  "repository": "https://github.com/sudo-bcli/shrink-shrimp.git",
   "keywords": [
     "PDF",
     "Shrink",
-    "GhostScript"
+    "Ghostscript"
   ],
   "main": "main.js",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
-    "start": "npx electron .",
-    "build-mac": "node ./tools/build-mac.js",
-    "build-win": "node ./tools/build-win.js",
-    "build-lin": "node ./tools/build-lin.js"
+    "start": "electron .",
+    "test": "node --test",
+    "test:app": "electron . --smoke-test",
+    "demo": "electron . --capture-demo",
+    "build-win": "node tools/build-win.js",
+    "build-mac": "node tools/build-mac.js",
+    "build-lin": "node tools/build-lin.js"
   },
   "devDependencies": {
-    "electron": "^4.1.1",
-    "electron-packager": "^13.1.1"
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
   },
-  "dependencies": {
-    "jquery": "^3.3.1",
-    "shelljs": "^0.8.3"
+  "build": {
+    "appId": "io.github.sudo-bcli.shrink-shrimp",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "release-builds/${version}"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*.js",
+      "assets/index.html",
+      "assets/js/*.js",
+      "assets/css/style.css",
+      "assets/icon/app.png",
+      "docs/media/shrimp.webp",
+      "docs/media/jersey-10.woff2",
+      "docs/media/jersey-10-OFL.txt",
+      "LICENSE",
+      "!node_modules/**/*"
+    ],
+    "win": {
+      "icon": "assets/icon/app.ico",
+      "signExecutable": false
+    },
+    "mac": {
+      "icon": "assets/icon/app.png",
+      "category": "public.app-category.utilities",
+      "identity": "-",
+      "extraResources": [
+        { "from": "node_modules/electron/dist/LICENSE", "to": "LICENSE.electron.txt" },
+        { "from": "node_modules/electron/dist/LICENSES.chromium.html", "to": "LICENSES.chromium.html" }
+      ]
+    },
+    "linux": {
+      "icon": "assets/icon/app.png",
+      "executableName": "shrink-shrimp",
+      "category": "Utility"
+    }
   }
 }

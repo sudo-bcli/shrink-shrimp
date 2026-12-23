@@ -1,0 +1,122 @@
+name: Desktop packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Create a draft release from master after checking all packages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-2025, os: windows, arch: x64, script: build-win }
+          - { runner: macos-15, os: macos, arch: arm64, script: build-mac }
+          - { runner: macos-15-intel, os: macos, arch: x64, script: build-mac }
+          - { runner: ubuntu-22.04, os: linux, arch: x64, script: build-lin }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      ARCH: ${{ matrix.arch }}
+      OS_NAME: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: |
+          test "$(node -p process.arch)" = "$ARCH"
+          npm ci
+          echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+      - name: Install Ghostscript and virtual display for integration tests
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghostscript xvfb xauth
+      - run: npm test
+      - name: Exercise the desktop app and compress sample PDFs
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:app
+      - run: npm run ${{ matrix.script }}
+      - name: Verify and archive the native application
+        run: |
+          cd "release-builds/$VERSION"
+          name="shrink-shrimp-$VERSION-$OS_NAME-$ARCH"
+          case "$OS_NAME" in
+            windows)
+              test -s "win-unpacked/Shrink Shrimp.exe"
+              test -s win-unpacked/resources/app.asar
+              mv win-unpacked "Shrink Shrimp"
+              7z a -tzip "$name.zip" "Shrink Shrimp"
+              7z t "$name.zip"
+              ;;
+            macos)
+              apps=(mac*/"Shrink Shrimp.app")
+              test "${#apps[@]}" -eq 1
+              app="${apps[0]}"
+              test -s "$app/Contents/Resources/app.asar"
+              test -s "$app/Contents/Resources/LICENSE.electron.txt"
+              test -s "$app/Contents/Resources/LICENSES.chromium.html"
+              lipo -verify_arch "$(test "$ARCH" = x64 && echo x86_64 || echo arm64)" "$app/Contents/MacOS/Shrink Shrimp"
+              codesign --verify --deep --strict --verbose=2 "$app"
+              ditto -c -k --sequesterRsrc --keepParent "$app" "$name.zip"
+              unzip -tq "$name.zip"
+              ;;
+            linux)
+              test -x linux-unpacked/shrink-shrimp
+              test -s linux-unpacked/resources/app.asar
+              mv linux-unpacked shrink-shrimp
+              tar -czf "$name.tar.gz" shrink-shrimp
+              tar -tzf "$name.tar.gz" > /dev/null
+              ;;
+          esac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.os }}-${{ matrix.arch }}
+          path: release-builds/*/shrink-shrimp-*.*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+  draft:
+    needs: package
+    if: inputs.draft && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          path: bundles
+          merge-multiple: true
+      - name: Check the full set and prepare a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          cd "bundles/$version"
+          prefix="shrink-shrimp-$version"
+          files=("$prefix-windows-x64.zip" "$prefix-macos-arm64.zip" "$prefix-macos-x64.zip" "$prefix-linux-x64.tar.gz")
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          gh release create "$version" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title "Shrink Shrimp $version · 压缩虾" --notes-file "../../releases/$version.md" \
+            "${files[@]}" SHA256SUMS.txt

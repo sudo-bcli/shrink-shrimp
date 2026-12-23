@@ -1,331 +1,197 @@
-/**
- * @name Render_Process
- * @author bcli
- * @description 
- * @see https://www.npmjs.com/package/jquery
- * @see https://www.npmjs.com/package/shelljs
- */
-
- // libraries
-const fs     = require('fs');           // file system
-const os     = require('os');           // operating system
-const path   = require('path');         // path joiner
-const $      = require('jquery');       // jQuery
-const shell  = require('shelljs');      // cli executor
-const lang   = require('./locales').en; // locales
-
-// prefix of shrinked files
-const pdf_prefix = 'shrink_';
-
-// on OSX, gs can be accessed by both terminal & npm start but not
-// the packed Application, thus I have to do a walk around by providing
-// absolute path to gs executable
-let gs = 'gs';
-if(os.platform == 'darwin'){
-    gs = '/usr/local/bin/gs';
+const api = window.shrimp;
+const get = id => document.getElementById(id);
+const mac = api.platform === 'darwin';
+const windows = api.platform === 'win32';
+const setup = get('setup');
+get('command').hidden = windows;
+get('command').textContent = mac ? 'brew install ghostscript' : 'sudo apt install ghostscript';
+get('download').hidden = !windows;
+if (mac) {
+  document.body.classList.add('mac');
+  get('shortcut').textContent = '⌘ O';
 }
 
-// global varialbes, DO NOT CHANGE
-let shrinking = false;
-let appendedLogs = [];
-let pdfNotFound = false;
-let loading = '';
-let done = '';
+let english = localStorage.getItem('language') === 'en';
+let preset = localStorage.getItem('preset');
+if (!['small', 'balanced', 'quality'].includes(preset)) preset = 'balanced';
+let state;
+let toastTimer;
+const text = key => (copy[key] || copy.failed)[english ? 1 : 0];
+const radios = [...document.querySelectorAll('input[name="preset"]')];
 
-/**
- * initialization
- * @see https://stackoverflow.com/questions/6756583/prevent-browser-from-loading-a-drag-and-dropped-file
- */
-function init(){
-    // just in case user drop to somewhere outside the shrimp
-    window.addEventListener("dragover",function(e){
-        e = e || event;
-        e.preventDefault();
-    },false);
-    window.addEventListener("drop",function(e){
-        e = e || event;
-        e.preventDefault();
-    },false);
-    
-    // set text
-    $('#info').html(lang.drop_pdf_here);
-
-    // append table header
-    let $tableHeader = $(`<tr><th>${lang.order}</th><th>${lang.filename}</th><th>${lang.rate}</th></tr>`);
-    $('#reset button').html(lang.reset);
-    $('#log table').append($tableHeader);
-    loading = $('#loading-icon').html();
-    done = $('#done-icon').html();
+function formatSize(bytes) {
+  if (bytes < 1000) return bytes + ' B';
+  const index = Math.min(3, Math.floor(Math.log10(bytes) / 3));
+  return Number((bytes / (1000 ** index)).toFixed(index === 1 ? 0 : 2)) + [' B', ' KB', ' MB', ' GB'][index];
 }
 
-/**
- * Register jQuery Events
- * we have to call preventDefault on both 'dragenter' and 'dragover'
- * to enable the triggering of 'drop'
- * @see https://stackoverflow.com/questions/21339924/drop-event-not-firing-in-chrome
- */
-function addEvents(){
-    // dragging mouse enters the shrimp
-    $('#shrimp').on('dragenter',(e)=>{
-        e.preventDefault();
-        if(shrinking) return;   // do nothing if we are already shrinking the files
-        $('#shrimp').attr('class','shrimp-img-with-file');  // otherwise, show spinning shrimp
-    });
+function notify(key) {
+  clearTimeout(toastTimer);
+  get('toast').textContent = text(key);
+  get('toast').hidden = false;
+  toastTimer = setTimeout(() => { get('toast').hidden = true; }, 3200);
+}
 
-    // dragging mouse over the shrimp
-    $('#shrimp').on('dragover',(e)=>{
-        e.preventDefault();
-        if(shrinking) return;   // do nothing if we are already shrinking the files
-    });
+function language() {
+  document.documentElement.lang = english ? 'en' : 'zh-CN';
+  document.querySelectorAll('[data-key]').forEach(el => { el.textContent = text(el.dataset.key); });
+  get('language').title = english ? '切换到中文' : 'Switch to English';
+  get('instructions').textContent = text(api.platform);
+  get('dismiss').title = text('close');
+  get('dismiss').setAttribute('aria-label', text('close'));
+  get('toast').hidden = true;
+  if (state) render(state);
+}
 
-    // dragging mouse leaves the shrimp
-    $('#shrimp').on('dragleave',(e)=>{
-        if(shrinking) return;   // do nothing if we are already shrinking the files
-        $('#shrimp').attr('class','shrimp-img');    // otherwise, reset spinning shrimp
-        $('#info').html(lang.drop_pdf_here); // reset text
-    });
+function updateRow(row, item, editable) {
+  const { status, id, name, before, after, savedAs } = item;
+  const saved = status === 'saved';
+  row.className = 'row ' + status;
+  row.dataset.id = id;
+  const filename = row.querySelector('.name');
+  filename.textContent = name;
+  filename.title = item.folder + (api.platform === 'win32' ? '\\' : '/') + name;
+  row.querySelector('.size').textContent = formatSize(before) + (saved ? '  →  ' + formatSize(after) : '');
+  const label = row.querySelector('.status');
+  const rate = saved ? (1 - after / before) * 100 : 0;
+  label.textContent = saved ? (rate < 0.1 ? '<0.1%' : rate > 99.9 ? '>99.9%' : '−' + Number(rate.toFixed(1)) + '%')
+    : text(status === 'failed' ? item.error : status);
+  const action = row.querySelector('button');
+  action.disabled = !saved && !editable;
+  action.style.visibility = action.disabled ? 'hidden' : 'visible';
+  action.title = saved ? text('reveal') + ' · ' + savedAs : text('remove') + ' · ' + name;
+  action.setAttribute('aria-label', action.title);
+  action.querySelector('use').setAttribute('href', saved ? '#folder' : '#close');
+  action.onclick = () => saved ? api.reveal(id) : api.remove(id);
+}
 
-    // if user drops a file list without any pdf files, then leave the shrimp, then
-    // 'dragleave' won't be triggered since there are no files attached to the mouse
-    // thus we have to use mouseleave event plus a pdfNotFound flag to simulate the same effect
-    // as 'drop non pdfs then leave'
-    $('#shrimp').on('mouseleave',(e)=>{
-        if(pdfNotFound){
-            if(shrinking) return;   // do nothing if we are already shrinking the files
-            $('#shrimp').attr('class','shrimp-img');    // otherwise, reset spinning shrimp
-            $('#info').html(lang.drop_pdf_here); // reset text
-            pdfNotFound = false;
-        }
-    });
-
-    // dragging mouse drop files to shrimp
-    $('#shrimp').on('drop', (e)=>{
-        e.preventDefault();
-        e.stopPropagation();    // prevent chrome from openning the file
-        if(shrinking) return;   // do nothing if we are already shrinking the files
-        // otherwise try to get pdf pathes user has dropped to us
-        let pdfPathes = [];
-        for (let f of e.originalEvent.dataTransfer.files) { // note: dataTransfer is avaliable in originalEvent not jQuery event(e)
-            if(f.path.split('.').pop().toLowerCase() === 'pdf'){
-                pdfPathes.push(f.path);
-            }
-        }
-        let len = pdfPathes.length;
-        if(len > 0){    // if we got 1 or more pdf pathes, start shrinking
-            $('#info').html('');
-            $('#shrimp').fadeOut('fast',()=>{
-                $('#icon').html(loading);
-                $('#icon').fadeIn('fast',()=>{
-                    $('#log').fadeIn('fast');
-                    shrink(pdfPathes);  // async function
-                });
-            });
-        }else{  // if we got no pdf pathes, show the error
-            $('#info').html(lang.pdf_not_found); // text and shrimp would be reset upon mouse leave
-            pdfNotFound = true;
-        }
+function render(next) {
+  const { items, available, phase } = next;
+  const editable = phase === 'idle';
+  const running = phase === 'running' || phase === 'stopping';
+  const done = phase === 'done';
+  const queue = get('queue');
+  const list = get('list');
+  state = next;
+  get('welcome').hidden = items.length !== 0;
+  queue.hidden = !items.length;
+  queue.dataset.phase = phase;
+  const warning = get('missing');
+  if (!next.detecting) {
+    if (available && setup.open) setup.close();
+    if (!available && warning.hidden && !setup.open) setup.showModal();
+    warning.hidden = available;
+  }
+  for (const id of ['detect', 'retry']) {
+    get(id).disabled = next.detecting;
+    get(id).textContent = text(next.detecting ? 'checking' : 'detect');
+  }
+  get('choose').disabled = !editable;
+  radios.forEach(input => {
+    input.checked = input.value === preset;
+    input.disabled = !editable;
   });
+  if (!items.length) {
+    list.replaceChildren();
+    return;
+  }
 
-  // reset button
-  $('#reset').click(()=>{
-    if(shrinking) return;
-    $('#info').html('');
-    $('#reset').fadeOut('fast');
-    $('#icon').fadeOut('fast');
-    $('#log').fadeOut('fast',()=>{ // hide log table
-        appendedLogs.forEach((ele)=>{ // remove logs
-            ele.remove();
-        });
-        appendedLogs = [];
-        $('#shrimp').attr('class','shrimp-img');  // reset shrimp
-        $('#shrimp').fadeIn('fast',()=>{
-            $('#info').html(lang.drop_pdf_here); // reset text
-        });
-    });
-  });
+  const total = items.reduce((sum, item) => sum + item.before, 0);
+  const saved = items.filter(item => item.status === 'saved');
+  const savings = saved.reduce((sum, item) => sum + item.before - item.after, 0);
+  const failed = items.filter(item => item.status === 'failed').length;
+  const cancelled = items.some(item => item.status === 'cancelled');
+  const skipped = items.filter(item => item.status === 'skipped').length;
+  const completed = saved.length + failed + skipped;
+  get('summary').textContent = text(cancelled ? 'stopped' : phase);
+  get('total').textContent = items.length + (english ? (items.length === 1 ? ' file' : ' files') : ' 个文件') + '  ·  ' + formatSize(total);
+  get('add').hidden = !editable;
+  get('clear').hidden = !editable;
+  get('run').hidden = !editable;
+  get('run').disabled = !available || next.detecting;
+  get('stop').hidden = !running;
+  get('stop').disabled = phase === 'stopping';
+  get('again').hidden = !done;
+  get('progress').hidden = !running;
+  get('progress').max = items.length;
+  get('progress').value = completed;
+  let note = text('readyHint');
+  if (running) note = (completed + 1) + ' / ' + items.length;
+  if (done) {
+    const parts = [english ? saved.length + ' saved' : '已保存 ' + saved.length + ' 份'];
+    if (savings) parts.push((english ? 'Space saved ' : '节省 ') + formatSize(savings));
+    if (skipped) parts.push(english ? skipped + ' skipped' : '跳过 ' + skipped + ' 份');
+    if (failed) parts.push(english ? failed + ' failed' : '失败 ' + failed + ' 份');
+    note = parts.join('  ·  ');
+  }
+  get('note').textContent = note;
+
+  const rows = new Map([...list.children].map(row => [Number(row.dataset.id), row]));
+  for (const item of items) {
+    const row = rows.get(item.id) || get('row').content.firstElementChild.cloneNode(true);
+    rows.delete(item.id);
+    updateRow(row, item, editable);
+    if (!row.parentNode) list.append(row);
+    if (item.status === 'running') row.scrollIntoView({ block: 'nearest' });
+  }
+  rows.forEach(row => row.remove());
 }
 
-/**
- * Shrink PDF files by given string array
- * @param {Array} pdfPathes
- * in JS everything uses callback which is pretty annoying for C/JAVA programmers
- * ex: define:   A.callback(print 'A Done'),  B.callback(print 'B Done')
- *     execute:  A;B;
- *     expect:  'A Done'
- *              'B Done'
- *     get:     'B Done'
- *              'A Done'
- * so how can we do 'regular' stuff like A -> B in JavaScript? or 'if A returns true then execute B?'
- * this is when promise and promise chaining comes in handy!
- * to know more about promise & promise chaining and async-await (simplified promise chaining in ES8)
- * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise
- * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function
- */
-async function shrink(pdfPathes){
-    shrinking = true;   // tell ui we are doing shrinking!
-    let errCount = 0;   // count error for final report
-    let len = pdfPathes.length;
-    for (let i=0; i<len; i++){
-        let pth = {};
-        try{
-            pth = await parsePath(pdfPathes[i]);    // path is already taken so we use pth instead
-            // pth.in: input PDF path
-            // pth.ps: temporary ghostscript path
-            // pth.out: output PDF path
-            await pdf2ps(pth.in, pth.ps);   // convert pdf to ghostscript
-            await ps2pdf(pth.ps, pth.out);  // convert ghostscript back to pdf
-            await rmPS(pth.ps);             // remove temporary ghostscript file (usually bigger than both pdfs)
-            appendLog(i,len,errCount,pth);   // append log to $('#log')
-        }catch(err){    // will catch >>first<< error in the try block
-            appendLog(i,len,errCount,pth,err);  // append log (with error message) to $('#log')
-            errCount++;
-            continue; // if we encounter an error in the try block, then the whole pdf shrinking process for this file is skipped
-        }
-    }
-    shrinking = false; // tell ui the shrink is done
-    $('#reset').fadeIn('fast');
+async function addFiles(files) {
+  if (state?.phase !== 'idle') return;
+  const ignored = files ? await api.drop(files) : await api.pick();
+  if (ignored) notify('ignored');
 }
 
-/**
- * Parse PDF Path
- * feed pth with pathes of input/output PDF and temporary ghostscript
- * @param {string} pdfPath 
- */
-function parsePath(pdfPath) {
-    return new Promise(resolve => {
-        let dir = path.dirname(pdfPath);
-        let filename = path.basename(pdfPath).replace('.PDF', '.pdf');
-        let ps = path.join(dir, '.' + filename.replace('.pdf', '.ps')); // ghostscript would start with '.' thus hidden from user
-        let out = path.join(dir, pdf_prefix + filename);
-        resolve({in: pdfPath, ps: ps, out: out});
-    });
-}
+get('language').onclick = () => {
+  english = !english;
+  localStorage.setItem('language', english ? 'en' : 'zh-CN');
+  language();
+};
+radios.forEach(input => {
+  input.onchange = () => {
+    preset = input.value;
+    localStorage.setItem('preset', preset);
+  };
+});
+get('choose').onclick = get('add').onclick = () => addFiles();
+get('clear').onclick = get('again').onclick = () => api.clear();
+get('run').onclick = () => api.start(preset);
+get('stop').onclick = () => api.stop();
+get('guide').onclick = () => setup.showModal();
+get('download').onclick = () => api.openGhostscriptDownload();
+get('detect').onclick = get('retry').onclick = async () => {
+  const status = get('setup-status');
+  status.textContent = text('checking');
+  const found = await api.detect();
+  status.dataset.key = found ? 'afterInstall' : 'unavailable';
+  status.textContent = text(status.dataset.key);
+  if (found) notify('ready');
+  else if (!setup.open) setup.showModal();
+};
+window.addEventListener('keydown', event => {
+  if (!setup.open && (mac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === 'o') {
+    event.preventDefault();
+    addFiles();
+  }
+});
+window.addEventListener('dragover', event => {
+  event.preventDefault();
+  const allow = !setup.open && state?.phase === 'idle' && event.dataTransfer.types.includes('Files');
+  event.dataTransfer.dropEffect = allow ? 'copy' : 'none';
+  get('drag').hidden = !allow;
+});
+window.addEventListener('dragleave', event => {
+  if (!event.relatedTarget) get('drag').hidden = true;
+});
+window.addEventListener('drop', event => {
+  event.preventDefault();
+  get('drag').hidden = true;
+  const files = [...event.dataTransfer.files];
+  if (!setup.open && files.length) addFiles(files);
+});
+window.addEventListener('unhandledrejection', () => notify('unexpected'));
 
-/**
- * Convert PDF to GhostScript
- * @param {string} pdfPath 
- * @param {string} psPath 
- */
-function pdf2ps(pdfPath, psPath){
-    return new Promise((resolve, reject) => {
-        let cmd = `${gs} -q -dNOPAUSE -dBATCH -P- -dSAFER -sDEVICE=ps2write "-sOutputFile=${psPath}"  -c save pop -f "${pdfPath}"`;
-        shell.exec(cmd, {silent:true}, (code, stdout, stderr)=>{
-            if(code === 0){
-                resolve({code: code, stdout: stdout, stderr: stderr});
-            }else{
-                reject({code: code, stdout: stdout, stderr: stderr});
-            }
-        });
-    });
-}
-
-/**
- * Convert ghostscript back to PDF
- * @param {string} psPath 
- * @param {string} pdfPath
- */
-function ps2pdf(psPath, pdfPath){
-    return new Promise((resolve, reject) => {
-        let cmd = `${gs} -P- -dSAFER -q -dNOPAUSE -dBATCH -sDEVICE=pdfwrite -sstdout=%stderr "-sOutputFile=${pdfPath}" -P- -dSAFER -c .setpdfwrite -f "${psPath}"`;
-        shell.exec(cmd, {silent:true}, (code, stdout, stderr)=>{
-            if(code === 0){
-                resolve({code: code, stdout: stdout, stderr: stderr});
-            }else{
-                reject({code: code, stdout: stdout, stderr: stderr});
-            }
-        });
-    });
-}
-
-/**
- * Delete GhostScript
- * @param {string} psPath 
- */
-function rmPS(psPath){
-    return new Promise((resolve, reject) => {
-        let res = shell.rm('-f', psPath);
-        if(res.code === 0){
-            resolve({code: res.code, stdout: res.stdout, stderr: res.stderr});
-        }else{
-            reject({code: res.code, stdout: res.stdout, stderr: res.stderr});
-        }
-    });
-}
-
-/**
- * Append Log to $('#log')
- * @param {number} i 
- * @param {number} errCount
- * @param {number} len 
- * @param {object} pth 
- * @param {object} err 
- */
-function appendLog(i,len,errCount,pth,err = undefined){
-    let id, filename, rate, errMsg, errCountMsg;
-    id = i + 1;
-    filename = formatFilename(path.basename(pth.in),16);
-    if(err === undefined){
-        rate = shrinkRate(pth);
-        errMsg = "done";
-    }else{
-        rate = 'err';
-        errMsg = err.stderr;
-        console.log(err);
-    }
-    let $newTableRow = $(`<tr class="error" title="${errMsg}"><td>${id}</td><td>${filename}</td><td>${rate}</td></tr>`);
-    appendedLogs.push($newTableRow);
-    $('#log table').append($newTableRow);
-
-    if(errCount > 0){
-        errCountMsg = ', Error: ' + errCount;
-    }else{
-        errCountMsg = '';
-    }
-    if(len == i+1){
-        $('#icon').html(done);
-    }
-    $('#info').html(Math.round((id/len)*100).toString() + '%' + errCountMsg);
-}
-
-/**
- * Convert filename which is longer than len to ...filename
- * @param {string} filename 
- * @param {number} len 
- */
-function formatFilename(filename, len){
-    if(filename.length > len){
-        filename = '...' + filename.substring(filename.length-len,filename.length);
-    }
-    return filename;
-}
-
-/**
- * Get file size in bytes
- * @param {string} filePath
- * @see https://techoverflow.net/2012/09/16/how-to-get-filesize-in-node-js/
- */
-function fileSize(filePath){
-    const stats = fs.statSync(filePath);
-    const fileSizeInBytes = stats.size;
-    return fileSizeInBytes;
-}
-
-/**
- * Get shrink rate (percentage reduced)
- * @param {object} pth 
- */
-function shrinkRate(pth){
-    let rate = 1-(fileSize(pth.out)/fileSize(pth.in));
-    if(rate < 0){
-        rate = 0;
-    }
-    return Math.round(rate*100).toString() + '%';
-}
-
-/**
- * -------------------
- *  Execution
- * -------------------
- */
-init();
-addEvents();
+language();
+api.subscribe(render);
+api.snapshot().then(render);

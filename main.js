@@ -1,74 +1,104 @@
-/**
- * Electron Main Process
- * @author bcli
- * @description main process which creates our window
- * @see https://electronjs.org/docs/tutorial/first-app
- */
+const { app, BrowserWindow, dialog, ipcMain, shell, Menu } = require('electron');
+const path = require('node:path');
+const { Batch } = require('./lib/batch');
 
-// Modules to control application life and create native browser window
-const {app, BrowserWindow} = require('electron'); // electron components
-const path = require('path');                     // path
-
-// Keep a global reference of the window object, if you don't, the window will
-// be closed automatically when the JavaScript object is garbage collected.
-let win;
-
-function createWindow () {
-  // Create the browser window.
-  // for more options, see https://electronjs.org/docs/api/browser-window#class-browserwindow
-  win = new BrowserWindow({ 
-    width: 320,         // window width
-    height: 320,        // window height
-    webPreferences: { 
-      nodeIntegration: true
-    }
-  });
-
-  // no resize
-  win.setResizable(false);
-
-  // hide menu
-  win.setMenu(null);
-
-  // and load the index.html of the app.
-  win.loadFile(path.join('assets','index.html'));
-
-  // open the DevTools.
-  //win.webContents.openDevTools();
-
-  // Emitted when the window is closed.
-  win.on('closed', function () {
-    // Dereference the window object, usually you would store windows
-    // in an array if your app supports multi windows, this is the time
-    // when you should delete the corresponding element.
-    win = null;
-  });
-
+const testMode = !app.isPackaged && (process.argv.includes('--smoke-test') || process.argv.includes('--capture-demo'));
+if (testMode) {
+  const fs = require('node:fs');
+  const temp = fs.mkdtempSync(path.join(app.getPath('temp'), 'shrimp-test-'));
+  app.setPath('userData', temp);
+  app.setPath('sessionData', temp);
+  app.commandLine.appendSwitch('force-device-scale-factor', '1');
 }
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
-// Some APIs can only be used after this event occurs.
-app.on('ready', createWindow);
+let win;
+let batch;
+let closing = false;
+if (process.platform === 'win32') app.setAppUserModelId('io.github.sudo-bcli.shrink-shrimp');
 
-// Quit when all windows are closed.
-app.on('window-all-closed', function () {
-  // On macOS it is common for applications and their menu bar
-  // to stay active until the user quits explicitly with Cmd + Q
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
+function createWindow() {
+  closing = false;
+  win = new BrowserWindow({
+    title: 'Shrink Shrimp',
+    width: 800, height: 560, minWidth: 640, minHeight: 500,
+    useContentSize: true, backgroundColor: '#0d0e1c', show: false,
+    icon: path.join(__dirname, 'assets/icon/app.png'),
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+    titleBarOverlay: { color: '#101126', symbolColor: '#f7f6ff', height: 47 },
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true, sandbox: true, nodeIntegration: false,
+      backgroundThrottling: !testMode
+    }
+  });
+  const view = win.webContents;
+  view.setWindowOpenHandler(() => ({ action: 'deny' }));
+  view.on('will-navigate', event => event.preventDefault());
+  view.on('will-attach-webview', event => event.preventDefault());
+  view.session.setPermissionRequestHandler((_wc, _permission, reply) => reply(false));
+
+  batch = new Batch(() => {
+    if (!view.isDestroyed()) view.send('changed', batch.snapshot());
+    if (closing && !batch.controller) win?.close();
+  });
+  win.on('close', event => {
+    if (batch.controller) {
+      event.preventDefault();
+      closing = true;
+      batch.stop();
+    }
+  });
+  win.on('closed', () => { win = null; });
+  win.once('ready-to-show', () => {
+    if (!testMode) win.show();
+  });
+  win.loadFile(path.join(__dirname, 'assets/index.html')).then(async () => {
+    await batch.detect();
+    if (testMode) {
+      const { run } = require('./tools/smoke');
+      await run(win, batch, process.argv.includes('--capture-demo'));
+      app.quit();
+    }
+  }).catch(error => {
+    console.error(error);
+    app.exit(1);
+  });
+}
+
+function handle(name, fn) {
+  ipcMain.handle(name, (event, ...args) => {
+    if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return;
+    return fn(...args);
+  });
+}
+
+handle('snapshot', () => batch.snapshot());
+handle('detect', () => batch.detect());
+// A user click can open only the official page. Never run an installer or a shell command.
+handle('ghostscript-download', () => shell.openExternal('https://ghostscript.com/releases/gsdnld.html'));
+handle('pick', async () => {
+  if (batch.phase !== 'idle') return;
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    properties: ['openFile', 'multiSelections'],
+    filters: [{ name: 'PDF', extensions: ['pdf'] }]
+  });
+  if (!canceled) return batch.add(filePaths);
+});
+handle('drop', files => batch.add(files));
+handle('remove', id => batch.remove(id));
+handle('clear', () => batch.clear());
+handle('start', preset => batch.start(preset));
+handle('stop', () => batch.stop());
+handle('reveal', id => {
+  const item = batch.items.find(row => row.id === id);
+  if (item?.output) shell.showItemInFolder(item.output);
 });
 
-app.on('activate', function () {
-  // On macOS it's common to re-create a window in the app when the
-  // dock icon is clicked and there are no other windows open.
-  if (win === null) {
-    createWindow();
-  }
+app.whenReady().then(() => {
+  if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
+  createWindow();
+  app.on('activate', () => { if (!win) createWindow(); });
 });
-
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and require them here.
-
-// our shrinking process is defined in assets/js/renderer.js
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

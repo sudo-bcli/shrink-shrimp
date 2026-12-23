@@ -1,46 +1,57 @@
-/**
- * Locales
- * @author bcli
- * @description currently we support English(en), Simplified Chinese(zh_cn) and Traditional Chinese (zh_tw)
- *              to add another language, please follow the language code bellow and export it here and import in the rednerer.js
- * @see https://www.w3schools.com/tags/ref_language_codes.asp
- */
-
-// English
-const en = {
-    name:           "Shrink Shrimp",
-    drop_pdf_here:  "Drop PDF Here",
-    pdf_not_found:  "No PDF Files",
-    error:          "Error",
-    order:          "No.",
-    filename:       "Filename",
-    rate:           "Rate",
-    reset:          "Reset"
+// Each pair is Chinese followed by English.
+const copy = {
+  language: ['EN', '中文'],
+  drop: ['把 PDF 拖到这里', 'Drop PDFs here'],
+  description: ['一次选择多个文件，批量压缩扫描件。', 'Compress one scan or a whole batch.'],
+  choose: ['选择 PDF', 'Choose PDFs'],
+  mode: ['压缩模式', 'Compression'],
+  small: ['更小体积', 'Smaller file'],
+  smallHint: ['96 dpi · 便于分享', '96 dpi · Sharing'],
+  balanced: ['均衡', 'Balanced'],
+  balancedHint: ['150 dpi · 日常阅读', '150 dpi · Reading'],
+  quality: ['更高清晰度', 'Higher quality'],
+  qualityHint: ['300 dpi · 适合打印', '300 dpi · Printing'],
+  destination: ['副本保存在原文件夹，保留原件', 'Save copies beside the originals'],
+  local: ['仅在本机处理', 'Local processing'],
+  missing: ['未检测到可用的 Ghostscript', 'Ghostscript is unavailable'],
+  guide: ['安装指南', 'Install guide'],
+  setupTitle: ['压缩 PDF 需要 Ghostscript', 'Ghostscript is required'],
+  win32: ['未检测到可用的 Ghostscript。请打开官方下载页，选择适合你系统的 Windows 安装包，按提示完成安装。', 'No working Ghostscript installation was found. Choose the Windows installer for your system on the official download page and run it.'],
+  darwin: ['未检测到可用的 Ghostscript。如果已安装 Homebrew，请在终端运行以下命令。', 'Ghostscript is unavailable. If you use Homebrew, run this command in Terminal.'],
+  linux: ['未检测到可用的 Ghostscript。请用系统包管理器安装 ghostscript。Ubuntu 和 Debian 可在终端运行以下命令。', 'Install ghostscript with your package manager. On Ubuntu or Debian, run the following command in a terminal.'],
+  afterInstall: ['安装完成后，回到这里点击「重新检测」。', 'After installation, return here and click Check again.'],
+  download: ['打开官方下载页', 'Official downloads'],
+  detect: ['重新检测', 'Check again'],
+  checking: ['检测中…', 'Checking…'],
+  ready: ['Ghostscript 已就绪，可以开始压缩', 'Ghostscript is ready to compress PDFs'],
+  unavailable: ['仍未检测到可用的 Ghostscript。请确认安装已完成。如果刚修改了 PATH，请重启压缩虾。', 'Still unavailable. Make sure installation finished. If you just changed PATH, restart Shrink Shrimp.'],
+  close: ['稍后安装', 'Set up later'],
+  release: ['松开以添加 PDF', 'Release to add PDFs'],
+  ignored: ['已忽略重复、不可用或非 PDF 文件', 'Skipped duplicates, inaccessible files or non-PDFs'],
+  idle: ['待压缩', 'Ready'],
+  adding: ['正在添加', 'Adding files'],
+  running: ['正在压缩', 'Compressing'],
+  stopping: ['正在停止', 'Stopping'],
+  done: ['处理结束', 'Batch finished'],
+  stopped: ['已停止', 'Stopped'],
+  add: ['添加文件', 'Add PDFs'],
+  clear: ['清空', 'Clear'],
+  stop: ['停止', 'Stop'],
+  again: ['处理下一批', 'New batch'],
+  run: ['开始压缩', 'Compress'],
+  readyHint: ['只保存体积变小的副本', 'Only smaller copies will be saved'],
+  reveal: ['在文件夹中显示', 'Show in folder'],
+  remove: ['移除', 'Remove'],
+  waiting: ['等待中', 'Waiting'],
+  skipped: ['未变小，已跳过', 'No savings'],
+  cancelled: ['已取消', 'Cancelled'],
+  failed: ['处理失败', 'Failed'],
+  INVALID_PDF: ['无效的 PDF', 'Invalid PDF'],
+  GS_FAILED: ['请检查损坏或加密', 'Check PDF or password'],
+  GS_MISSING: ['找不到 Ghostscript', 'Missing Ghostscript'],
+  ENOENT: ['文件已移动', 'File not found'],
+  EACCES: ['没有读写权限', 'Access denied'],
+  EPERM: ['没有读写权限', 'Access denied'],
+  ENOSPC: ['磁盘空间不足', 'Disk full'],
+  unexpected: ['操作失败，请重试', 'Could not complete this action. Try again.']
 };
-
-// Simplified Chinese
-const zh_cn = {
-    name:           "压缩虾",
-    drop_pdf_here:  "拖拽PDF至此",
-    pdf_not_found:  "无PDF文件",
-    error:          "错误",
-    order:          "序号",
-    filename:       "文件名",
-    rate:           "比率",
-    reset:          "重置"
-};
-
-// Tranditional Chinese
-const zh_tw = {
-    name:           "壓縮蝦",
-    drop_pdf_here:  "拖拽PDF至此",
-    pdf_not_found:  "無PDF文件",
-    error:          "錯誤",
-    order:          "序號",
-    filename:       "文件名",
-    rate:           "比率",
-    reset:          "重置"
-};
-
-// export
-module.exports = {en,zh_cn,zh_tw};

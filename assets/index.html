@@ -1,52 +1,115 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="UTF-8">
-    <!-- window title -->
-    <title>Shrink Shrimp</title>
-    <!-- style sheet -->
-    <link rel="stylesheet" href="css/style.css">
-  </head>
-  <body>
-    <!-- content container -->
-    <div class="parent">
-        <div id="icon" class="icon-box"></div>
-        <!-- title, appears above the shrimp -->
-        <div id="info" class="info-box"></div>
-        <!-- drag your pdf files to our stupid shrimp to shrink -->
-        <div id="shrimp" class="shrimp-img"></div>
-        <!-- log table, default hidden, show files which are being shrinked -->
-        <div id="log" class="log-table">
-            <table></table>
-        </div>
-        <!-- reset button, default hidden, reset to shrimp page after shrinking is done-->
-        <div id="reset" class="reset-btn">
-            <img src="img/shrimp.png" alt="">
-        </div>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'">
+  <title>Shrink Shrimp</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="js/locales.js"></script>
+  <script defer src="js/renderer.js"></script>
+</head>
+<body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M3 18V5q0-1 1-1h6l2 3h8q1 0 1 1v3M3 19l3-8h16l-3 9H4q-1 0-1-1Z"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="feather" viewBox="0 0 24 24"><path d="M3 21 15 9m-9 9v-6l8-8a4.3 4.3 0 0 1 6 6l-3 3h-4l2 2-3 3Z"/></symbol>
+    <symbol id="gem" viewBox="0 0 24 24"><path d="m2 9 5-6h10l5 6-10 12ZM2 9h20M10 3 8 9l4 12 4-12-2-6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5L19 7"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M7 3h2v4h2v3h3v2h3v2h-3v2h-3v3H9v4H7v-4H5v-3H2v-2H0v-2h2v-2h3V7h2zM18 0h2v3h4v2h-4v4h-2V5h-4V3h4zM19 16h2v2h3v2h-3v3h-2v-3h-3v-2h3z"/></symbol>
+  </svg>
+  <header>
+    <img src="icon/app.png" width="27" height="27" alt="">
+    <h1>Shrink Shrimp</h1>
+    <button id="language"><svg><use href="#globe"/></svg><span data-key="language"></span></button>
+  </header>
+  <main>
+    <section class="surface" id="welcome">
+      <div class="cover"></div>
+      <div class="intro">
+        <h2 data-key="drop"></h2>
+        <p data-key="description"></p>
+        <button class="primary" id="choose"><svg><use href="#folder"/></svg><span data-key="choose"></span></button>
+        <kbd id="shortcut">Ctrl + O</kbd>
+      </div>
+    </section>
+
+    <section class="surface" id="queue" hidden>
+      <div class="top">
+        <h2 id="summary" aria-live="polite"></h2>
+        <span id="total"></span>
+        <button id="add"><svg><use href="#plus"/></svg><span data-key="add"></span></button>
+        <button id="clear" data-key="clear"></button>
+      </div>
+      <div id="list"></div>
+      <div class="bottom">
+        <strong id="note" aria-live="polite"></strong>
+        <progress id="progress" hidden></progress>
+        <button class="primary" id="run" data-key="run"></button>
+        <button id="stop" hidden data-key="stop"></button>
+        <button class="primary" id="again" hidden data-key="again"></button>
+      </div>
+    </section>
+
+    <section id="settings">
+      <h3 id="mode-title"><svg><use href="#spark"/></svg><span data-key="mode"></span></h3>
+      <div class="modes" role="radiogroup" aria-labelledby="mode-title">
+        <label>
+          <input type="radio" name="preset" value="small">
+          <svg><use href="#feather"/></svg>
+          <span><b data-key="small"></b><small data-key="smallHint"></small></span>
+          <i><svg><use href="#check"/></svg></i>
+        </label>
+        <label>
+          <input type="radio" name="preset" value="balanced" checked>
+          <svg><use href="#layers"/></svg>
+          <span><b data-key="balanced"></b><small data-key="balancedHint"></small></span>
+          <i><svg><use href="#check"/></svg></i>
+        </label>
+        <label>
+          <input type="radio" name="preset" value="quality">
+          <svg><use href="#gem"/></svg>
+          <span><b data-key="quality"></b><small data-key="qualityHint"></small></span>
+          <i><svg><use href="#check"/></svg></i>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <svg><use href="#folder"/></svg><span data-key="destination"></span>
+    <span class="private"><svg><use href="#lock"/></svg><span data-key="local"></span></span>
+  </footer>
+  <aside id="missing" hidden>
+    <span data-key="missing"></span>
+    <button id="guide" data-key="guide"></button>
+    <button id="detect" data-key="detect"></button>
+  </aside>
+  <dialog id="setup" aria-labelledby="setup-title" aria-describedby="instructions">
+    <form method="dialog"><button id="dismiss" autofocus><svg><use href="#close"/></svg></button></form>
+    <h2 id="setup-title" data-key="setupTitle"></h2>
+    <p id="instructions"></p>
+    <code id="command" hidden></code>
+    <p id="setup-status" role="status" data-key="afterInstall"></p>
+    <div class="setup-actions">
+      <button id="download" data-key="download"></button>
+      <button class="primary" id="retry" data-key="detect"></button>
     </div>
-    <div id="loading-icon">
-      <svg version="1.1" id="loader-1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
-        width="28px" height="28px" viewBox="0 0 50 50" style="enable-background:new 0 0 50 50;" xml:space="preserve">
-        <path fill="#000" d="M43.935,25.145c0-10.318-8.364-18.683-18.683-18.683c-10.318,0-18.683,8.365-18.683,18.683h4.068c0-8.071,6.543-14.615,14.615-14.615c8.072,0,14.615,6.543,14.615,14.615H43.935z">
-          <animateTransform attributeType="xml"
-            attributeName="transform"
-            type="rotate"
-            from="0 25 25"
-            to="360 25 25"
-            dur="0.6s"
-            repeatCount="indefinite"
-          />
-        </path>
-      </svg>
+  </dialog>
+  <div id="drag" hidden data-key="release"></div>
+  <div id="toast" role="status" hidden></div>
+  <template id="row">
+    <div class="row">
+      <span class="pdf">PDF</span>
+      <span class="name"></span>
+      <span class="size"></span>
+      <span class="status"></span>
+      <button class="action"><svg><use/></svg></button>
     </div>
-    <div id="done-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-          <path d="M20.285 2l-11.285 11.567-5.286-5.011-3.714 3.716 9 8.728 15-15.285z"/>
-        </svg>
-    </div>
-    <script>
-      // rendering script
-      require('./js/renderer.js')
-    </script>
-  </body>
+  </template>
+</body>
 </html>

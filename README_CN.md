@@ -1,3 +1,28 @@
+# 压缩虾 · Shrink Shrimp
+
+[English](README.md) · [使用指南和演示](https://sudo-bcli.github.io/shrink-shrimp/) · [发布说明与校验文件](https://github.com/sudo-bcli/shrink-shrimp/releases/tag/0.2.0)
+
+把一份或多份扫描版 PDF 拖给小虾，选好 96、150 或 300 dpi，再点「开始压缩」。文件在本机处理，只有变小才在原文件夹中保存带 `shrink_` 前缀的副本。原件和已有副本都会保留。
+
+![压缩虾批量处理三份样例 PDF](docs/media/preview.gif)
+
+## 下载 0.2.0
+
+[Windows x64 · ZIP](https://github.com/sudo-bcli/shrink-shrimp/releases/download/0.2.0/shrink-shrimp-0.2.0-windows-x64.zip) · [macOS Apple 芯片 · ZIP](https://github.com/sudo-bcli/shrink-shrimp/releases/download/0.2.0/shrink-shrimp-0.2.0-macos-arm64.zip) · [macOS Intel · ZIP](https://github.com/sudo-bcli/shrink-shrimp/releases/download/0.2.0/shrink-shrimp-0.2.0-macos-x64.zip) · [Linux x64 · TAR.GZ](https://github.com/sudo-bcli/shrink-shrimp/releases/download/0.2.0/shrink-shrimp-0.2.0-linux-x64.tar.gz)
+
+完整解压后，Windows 运行 `Shrink Shrimp.exe`，macOS 将应用移到「应用程序」，Linux 在解压目录内运行 `./shrink-shrimp`。Windows 版未签名，macOS 版使用临时签名，未经 Apple 公证。
+
+所有平台都需要 [Ghostscript](https://ghostscript.com/releases/gsdnld.html)。如果应用提示缺少依赖，请安装后点击「重新检测」。使用 Homebrew 可运行 `brew install ghostscript`，Ubuntu 或 Debian 可运行 `sudo apt install ghostscript`。
+
+## 开发
+
+使用 Node.js 22.12 或更高版本，依次运行 `npm ci` 和 `npm start`。用 `npm test` 检查压缩与队列，用 `npm run test:app` 配合 Ghostscript 检查桌面应用。在目标系统上运行 `npm run build-win`、`npm run build-mac` 或 `npm run build-lin`。打包和项目页维护见 [AGENTS.md](AGENTS.md)。
+
+[反馈问题](https://github.com/sudo-bcli/shrink-shrimp/issues) · [MIT](LICENSE)
+
+<details>
+<summary>查看 0.1.0 历史说明和旧版下载</summary>
+
 # 压缩虾 #
 
 **一个可以运行GhostScript的Electron图形化界面，可以用于批量压缩PDF文件**
@@ -72,3 +97,4 @@ __注意:__ 在**OSX**或**Ubuntu**上使用需要预先安装 `GhostScript`。*
 
 
 
+</details>

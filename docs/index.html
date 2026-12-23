@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0e1c">
+  <title>Shrink Shrimp 压缩虾 · 批量压缩扫描版 PDF</title>
+  <meta name="description" content="用压缩虾在本机批量压缩扫描版 PDF，保留原件。查看使用演示，下载 Windows、macOS 和 Linux 版。">
+  <link rel="icon" href="./media/cat.svg" type="image/svg+xml">
+  <link rel="preload" href="./media/jersey-10.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <!-- Small shared icons. The cat, sparkles and GitHub mark follow the personal site. -->
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="stars" viewBox="0 0 31 30">
+      <path d="M9 3h3v5h2v4h4v2h3v3h-4v2h-3v3h-2v6H9v-5H7v-4H4v-2H0v-3h4v-2h3V8h2zM23 0h2v4h2v1h4v2h-4v2h-2v4h-2V9h-2V7h-3V5h3V4h2zM25 20h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+    </symbol>
+    <symbol id="github" viewBox="0 0 24 24">
+      <path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.55l-.02-2.16c-3.22.7-3.9-1.36-3.9-1.36-.52-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.19 1.78 1.19 1.04 1.78 2.72 1.27 3.39.97.1-.75.4-1.26.73-1.55-2.57-.29-5.28-1.28-5.28-5.73 0-1.27.46-2.3 1.2-3.11-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.8 0c2.22-1.5 3.2-1.19 3.2-1.19.64 1.6.24 2.78.12 3.08.75.81 1.2 1.84 1.2 3.11 0 4.46-2.71 5.43-5.3 5.72.42.36.79 1.07.79 2.16l-.02 3.17c0 .31.21.67.8.55A11.6 11.6 0 0 0 12 .7Z"/>
+    </symbol>
+    <symbol id="globe" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M3 12h18"/>
+    </symbol>
+    <symbol id="save" viewBox="0 0 24 24">
+      <path d="M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>
+    </symbol>
+    <symbol id="play" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10"/><path stroke="none" fill="currentColor" d="M9.5 6.8 17 12l-7.5 5.2z"/>
+    </symbol>
+    <symbol id="windows" viewBox="0 0 24 24">
+      <path d="M1 4.2 10 3v8H1zm10.5-1.4L23 1v10H11.5zM1 12.5h9V21l-9-1.3zm10.5 0H23V23l-11.5-1.8z"/>
+    </symbol>
+    <symbol id="apple" viewBox="0 0 24 24">
+      <path d="M16.9.7c.1 1.4-.5 2.7-1.3 3.6-.9 1-2.2 1.7-3.6 1.6C11.9 3.2 14.3.8 16.9.7ZM20.5 8.4c-3.2 2-3.4 6.3.6 8.1-.5 1.5-1.2 2.9-2.2 4.1-1.1 1.6-2.2 2.7-3.9 2-2.5-1.1-3.4-.6-5.3.1-1.8.7-3.1-.6-4.2-2.2C.9 14.6 2.1 6.2 7.9 6.2c1.8 0 3.1 1 4.2 1 1 0 2.6-1.1 4.4-1.1 1.6 0 3 .8 4 2.3Z"/>
+    </symbol>
+    <symbol id="linux" viewBox="0 0 24 24">
+      <path fill-rule="evenodd" d="M12 1c-3.5 0-4.6 2.4-4.6 6 0 3.9-4.5 6.5-4.5 11l-1.2 2q-.6 1.2.8 1.6l5.1 1.2q1.6.3 2.5-1h3.8q.9 1.3 2.5 1l5.1-1.2q1.4-.4.8-1.6l-1.2-2c0-4.5-4.5-7.1-4.5-11C16.6 3.4 15.5 1 12 1ZM9 6a1.3 1.9 0 1 0 2.6 0A1.3 1.9 0 1 0 9 6Zm3.6 0a1.3 1.9 0 1 0 2.6 0 1.3 1.9 0 1 0-2.6 0ZM9 9l3-1.5L15 9l-3 1.9zm.2 1.5L12 12l2.8-1.5c1.7 2.3 3.1 4.9 2.3 7.1-1.3 0-2 1.3-2.9 2.6H9.8C9 19 8 17.6 6.9 17.6c-.8-2.2.6-4.8 2.3-7.1Z"/>
+    </symbol>
+  </svg>
+
+  <a class="skip" href="#intro" data-en="Skip to content">跳到正文</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="https://sudo-bcli.github.io/" aria-label="sudo-bcli 个人主页" data-label-en="sudo-bcli homepage">
+        <img src="./media/cat.svg" width="35" height="32" alt="">sudo-bcli
+      </a>
+      <nav id="nav" aria-label="项目导航" data-label-en="Project navigation">
+        <a href="#intro" aria-current="location" data-en="Overview">项目介绍</a>
+        <a href="#guide" data-en="How it works">使用指南</a>
+        <a href="#download" data-en="Download">下载与安装</a>
+        <a href="#faq" data-en="FAQ">常见问题</a>
+      </nav>
+      <div class="utilities">
+        <button type="button" id="language" hidden aria-label="Switch to English" data-label-en="切换到中文">
+          <svg class="line" aria-hidden="true"><use href="#globe"/></svg><span data-en="中文">EN</span>
+        </button>
+        <a href="https://github.com/sudo-bcli/shrink-shrimp" aria-label="GitHub 源码" data-label-en="Source on GitHub">
+          <svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span>
+        </a>
+        <button type="button" id="menu" aria-controls="nav" aria-expanded="false" aria-label="导航菜单" data-label-en="Navigation menu">
+          <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="intro" class="hero" aria-labelledby="heading">
+      <div class="seascape">
+        <img src="./media/shrimp.webp" width="676" height="378" fetchpriority="high"
+          alt="背着两页文档的橙色像素小虾" data-alt-en="An orange pixel shrimp carrying two pages underwater">
+      </div>
+      <div class="wrap">
+        <div class="intro">
+          <div class="eyebrow">
+            <svg aria-hidden="true"><use href="#stars"/></svg>
+            <span data-en="PDF compressor">压缩虾</span>
+            <span class="version">v0.2.0</span>
+          </div>
+          <h1 id="heading">Shrink <span>Shrimp</span></h1>
+          <p>
+            <span data-en="Drop a batch of scanned PDFs onto the shrimp.">把扫描版 PDF 拖给小虾，批量压缩。</span>
+            <span data-en="Ghostscript compresses them on your computer, with no uploads.">Ghostscript 在本机处理，无需上传文件。</span>
+          </p>
+          <div class="actions">
+            <a class="button primary" href="#download">
+              <svg class="line" aria-hidden="true"><use href="#save"/></svg><span data-en="Get 0.2.0">下载 0.2.0</span>
+            </a>
+            <a class="button" id="demo" href="./media/preview.gif">
+              <svg class="line" aria-hidden="true"><use href="#play"/></svg><span data-en="Watch demo">观看演示</span>
+            </a>
+          </div>
+          <ul class="systems">
+            <li><svg aria-hidden="true"><use href="#windows"/></svg>Windows</li>
+            <li><svg aria-hidden="true"><use href="#apple"/></svg>macOS</li>
+            <li><svg aria-hidden="true"><use href="#linux"/></svg>Linux</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="guide" class="wrap section" aria-labelledby="guide-title">
+      <h2 id="guide-title"><svg aria-hidden="true"><use href="#stars"/></svg><span data-en="How to use Shrink Shrimp">使用指南</span></h2>
+      <p class="release" data-en="On first launch, follow the setup guide if Ghostscript is missing. After installing it, click Check again.">首次启动时，如果缺少 Ghostscript，请按窗口提示安装，完成后点击「重新检测」。</p>
+      <div class="walkthrough">
+        <div class="steps">
+          <a href="./media/preview-select.png" aria-current="step">
+            <strong data-en="Add PDFs">添加 PDF</strong>
+            <span data-en="Drag one or more PDFs into the app or click Choose PDFs. Check the queue and remove any files you do not need.">把一份或多份 PDF 拖进窗口，或点击「选择 PDF」。核对队列，移除不需要的文件。</span>
+          </a>
+          <a href="./media/preview-progress.png">
+            <strong data-en="Compress the batch">选择模式并压缩</strong>
+            <span data-en="Choose a mode and click Compress. Try Balanced (150 dpi) for everyday scans. You can stop the batch while it runs.">选好模式，点击「开始压缩」。日常阅读可以先试「均衡」模式（150 dpi）。处理过程中可随时停止。</span>
+          </a>
+          <a href="./media/preview-complete.png">
+            <strong data-en="Find the copies">查看压缩结果</strong>
+            <span data-en="Click a folder icon to locate a saved copy. The app skips files that did not shrink. Click New batch to clear the queue.">点击文件夹图标定位副本。体积没变小的文件会跳过保存。点击「处理下一批」即可清空队列。</span>
+          </a>
+        </div>
+        <figure aria-live="polite">
+          <a class="shot" href="./media/preview-select.png">
+            <img width="800" height="560" src="./media/preview-select.png"
+              alt="压缩虾的 PDF 添加入口和压缩选项" data-alt-en="Shrink Shrimp showing where to add PDFs and choose a compression mode">
+          </a>
+          <a class="shot" href="./media/preview-progress.png" hidden>
+            <img width="800" height="560" src="./media/preview-progress.png" loading="lazy"
+              alt="压缩虾正在依次压缩队列中的三份示例 PDF" data-alt-en="Shrink Shrimp processing a queue of three sample PDFs">
+          </a>
+          <a class="shot" href="./media/preview-complete.png" hidden>
+            <img width="800" height="560" src="./media/preview-complete.png" loading="lazy"
+              alt="三份示例 PDF 的实际压缩结果和定位副本的文件夹按钮" data-alt-en="Results for three sample PDFs with folder buttons to locate the copies">
+          </a>
+          <figcaption>
+            <span data-en="Windows · Chinese UI">Windows · 中文界面</span>
+            <a href="./media/preview.gif" class="watch">
+              <svg class="line" aria-hidden="true"><use href="#play"/></svg><span data-en="Full demo">完整演示</span>
+            </a>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="download" class="wrap section" aria-labelledby="download-title">
+      <div class="section-head">
+        <h2 id="download-title"><svg aria-hidden="true"><use href="#stars"/></svg><span data-en="Download 0.2.0">下载 0.2.0</span></h2>
+        <a class="text-link" href="https://github.com/sudo-bcli/shrink-shrimp/releases/tag/0.2.0" data-en="Release notes">发布说明</a>
+      </div>
+      <p class="release" data-en="All downloads require a separate Ghostscript installation. Windows builds are unsigned. The macOS apps are ad hoc signed and have not been notarized by Apple.">各平台均需单独安装 Ghostscript。Windows 版未签名，macOS 版使用临时签名，未经 Apple 公证。</p>
+      <div class="downloads">
+        <article>
+          <h3><svg aria-hidden="true"><use href="#windows"/></svg>Windows <small>x64</small></h3>
+          <p data-en="Extract the whole ZIP, then launch Shrink Shrimp.exe. The setup guide links to the Windows installer for Ghostscript.">完整解压 ZIP，运行 Shrink Shrimp.exe。应用内的安装指南会带你前往 Ghostscript 官方下载页。</p>
+          <a class="button" href="https://github.com/sudo-bcli/shrink-shrimp/releases/download/0.2.0/shrink-shrimp-0.2.0-windows-x64.zip" aria-label="下载 Windows x64 版 ZIP" data-label-en="Download Windows x64 ZIP">
+            <svg class="line" aria-hidden="true"><use href="#save"/></svg><span data-en="Download .zip">下载 .zip</span>
+          </a>
+        </article>
+        <article>
+          <h3><svg aria-hidden="true"><use href="#apple"/></svg>macOS</h3>
+          <p data-en="Unzip and move the app to Applications. For Ghostscript, run this with Homebrew.">解压并将应用移到「应用程序」。使用 Homebrew 可运行以下命令安装 Ghostscript。</p>
+          <code>brew install ghostscript</code>
+          <div class="mac-links">
+            <a class="button" href="https://github.com/sudo-bcli/shrink-shrimp/releases/download/0.2.0/shrink-shrimp-0.2.0-macos-arm64.zip" aria-label="下载 Apple 芯片版 ZIP" data-label-en="Download Apple silicon ZIP"><span data-en="Apple silicon · ZIP">Apple 芯片 · ZIP</span></a>
+            <a class="button" href="https://github.com/sudo-bcli/shrink-shrimp/releases/download/0.2.0/shrink-shrimp-0.2.0-macos-x64.zip" aria-label="下载 Intel Mac 版 ZIP" data-label-en="Download Intel Mac ZIP">Intel · ZIP</a>
+          </div>
+        </article>
+        <article>
+          <h3><svg aria-hidden="true"><use href="#linux"/></svg>Linux <small>x64</small></h3>
+          <p data-en="Extract the archive and run ./shrink-shrimp inside the folder. On Debian or Ubuntu, install Ghostscript first.">解压后进入文件夹，运行 ./shrink-shrimp。Debian 和 Ubuntu 可先用以下命令安装 Ghostscript。</p>
+          <code>sudo apt-get install ghostscript</code>
+          <a class="button" href="https://github.com/sudo-bcli/shrink-shrimp/releases/download/0.2.0/shrink-shrimp-0.2.0-linux-x64.tar.gz" aria-label="下载 Linux x64 版 TAR.GZ" data-label-en="Download Linux x64 TAR.GZ">
+            <svg class="line" aria-hidden="true"><use href="#save"/></svg><span data-en="Download .tar.gz">下载 .tar.gz</span>
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <section id="faq" class="wrap section" aria-labelledby="faq-title">
+      <h2 id="faq-title"><svg aria-hidden="true"><use href="#stars"/></svg><span data-en="Frequently asked questions">常见问题</span></h2>
+      <details>
+        <summary data-en="Can I use this page to compress files on my phone?">能直接在手机或这个网页里压缩吗？</summary>
+        <p data-en="This page is a guide. To compress PDFs, run the Electron desktop app on your computer. Your files stay on the device.">本页用于查看说明和演示。压缩时请在电脑上运行压缩虾桌面应用，文件留在本机。</p>
+      </details>
+      <details>
+        <summary data-en="Which macOS ZIP should I download?">macOS 该下载哪个 ZIP？</summary>
+        <p data-en="Open the Apple menu and choose About This Mac. For an Apple M-series chip, choose Apple silicon. For an Intel processor, choose Intel.">打开苹果菜单，选择「关于本机」。如果芯片为 Apple M 系列，选「Apple 芯片」。如果处理器为 Intel，选「Intel」。</p>
+      </details>
+      <details>
+        <summary data-en="Which compression mode should I choose?">三种压缩模式怎么选？</summary>
+        <p data-en="Use Smaller file (96 dpi) for attachments, Balanced (150 dpi) for everyday reading or Higher quality (300 dpi) for print. Check small text before sharing. The demo uses three synthetic scans. Actual savings vary by document.">发送附件可选「更小体积」（96 dpi），日常阅读可选「均衡」（150 dpi），打印可选「更高清晰度」（300 dpi）。分享前请放大检查小字。演示中的三份扫描件由程序生成，节省比例只代表这组样例。</p>
+      </details>
+      <details>
+        <summary data-en="What is the output called? Can it overwrite a previous copy?">压缩后的文件叫什么？会覆盖旧文件吗？</summary>
+        <p data-en="The copy of 1.pdf is saved as shrink_1.pdf in the same folder. If that name is taken, the app adds (2), (3) and so on. Existing files stay intact.">压缩虾会在 1.pdf 旁保存 shrink_1.pdf。重名时会依次加上 (2)、(3) 等编号，已有文件会保留。</p>
+      </details>
+      <details>
+        <summary data-en="Why was a PDF skipped?">为什么跳过了某份 PDF？</summary>
+        <p data-en="Some scans are already compressed. If the new PDF is the same size or larger, the app keeps the original and saves no extra copy.">有些扫描件已经压缩过了。新文件与原件一样大或更大时，压缩虾会保留原件，跳过保存副本。</p>
+      </details>
+      <details>
+        <summary data-en="What should I check if compression fails?">压缩失败时怎么排查？</summary>
+        <p data-en="The app checks for Ghostscript on startup. If unavailable, follow the installation guide and click Check again. You can reopen the guide at the bottom of the window. If you just changed PATH, restart the app. Also check that the PDF opens, its folder is writable and there is room for temporary files.">压缩虾启动时会检测 Ghostscript。若未找到，按提示安装，再点击「重新检测」。关闭提示后，可从窗口底部重新打开「安装指南」。如果刚改过 PATH，请重启压缩虾。也请检查 PDF 能否正常打开、原文件夹是否可写，以及磁盘是否有空间保存临时文件。</p>
+        <p><a class="text-link" href="https://ghostscript.com/releases/gsdnld.html" data-en="Ghostscript official downloads">Ghostscript 官方下载页</a></p>
+      </details>
+      <a class="text-link issue" href="https://github.com/sudo-bcli/shrink-shrimp/issues" data-en="Report a problem on GitHub">在 GitHub 上反馈问题</a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="https://sudo-bcli.github.io/">
+        <img src="./media/cat.svg" width="30" height="28" alt="">sudo-bcli
+      </a>
+      <a href="https://sudo-bcli.github.io/" data-en="Back to homepage">返回个人主页</a>
+      <a href="https://github.com/sudo-bcli/shrink-shrimp" data-en="Source code">查看源码</a>
+      <a href="https://github.com/sudo-bcli/shrink-shrimp/blob/master/LICENSE" data-en="MIT License">MIT 许可证</a>
+    </div>
+  </footer>
+
+  <dialog id="player" aria-labelledby="demo-title">
+    <div class="section-head">
+      <strong id="demo-title" data-en="Batch compression demo">批量压缩演示</strong>
+      <form method="dialog"><button aria-label="关闭演示" data-label-en="Close demo" autofocus>×</button></form>
+    </div>
+    <img width="800" height="560" alt="Windows 中文版依次压缩三份合成示例 PDF 并显示结果" data-alt-en="The Chinese Windows app processing three synthetic PDFs and displaying the results">
+    <p data-en="These savings apply to the three synthetic scans shown. Results vary by file.">演示使用三份合成扫描件，节省比例因文件而异。</p>
+  </dialog>
+</body>
+</html>

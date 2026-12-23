@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           - { runner: windows-2025, os: windows, arch: x64, script: build-win }
-          - { runner: macos-15, os: macos, arch: arm64, script: build-mac }
+          - { runner: macos-26, os: macos, arch: arm64, script: build-mac }
           - { runner: macos-15-intel, os: macos, arch: x64, script: build-mac }
           - { runner: ubuntu-22.04, os: linux, arch: x64, script: build-lin }
     runs-on: ${{ matrix.runner }}
@@ -71,7 +71,9 @@ jobs:
               test -s "$app/Contents/Resources/app.asar"
               test -s "$app/Contents/Resources/LICENSE.electron.txt"
               test -s "$app/Contents/Resources/LICENSES.chromium.html"
-              lipo -verify_arch "$(test "$ARCH" = x64 && echo x86_64 || echo arm64)" "$app/Contents/MacOS/Shrink Shrimp"
+              cpu="$ARCH"
+              if [ "$cpu" = x64 ]; then cpu=x86_64; fi
+              lipo "$app/Contents/MacOS/Shrink Shrimp" -verify_arch "$cpu"
               codesign --verify --deep --strict --verbose=2 "$app"
               ditto -c -k --sequesterRsrc --keepParent "$app" "$name.zip"
               unzip -tq "$name.zip"
@@ -87,7 +89,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.os }}-${{ matrix.arch }}
-          path: release-builds/*/shrink-shrimp-*.*
+          path: release-builds/${{ env.VERSION }}/shrink-shrimp-*.*
           if-no-files-found: error
           compression-level: 0
           retention-days: 5
@@ -112,11 +114,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p "require('./package.json').version")
-          cd "bundles/$version"
+          cd bundles
           prefix="shrink-shrimp-$version"
           files=("$prefix-windows-x64.zip" "$prefix-macos-arm64.zip" "$prefix-macos-x64.zip" "$prefix-linux-x64.tar.gz")
           sha256sum "${files[@]}" > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
           gh release create "$version" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
-            --title "Shrink Shrimp $version · 压缩虾" --notes-file "../../releases/$version.md" \
+            --title "Shrink Shrimp $version · 压缩虾" --notes-file "../releases/$version.md" \
             "${files[@]}" SHA256SUMS.txt
